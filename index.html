@@ -153,6 +153,10 @@ select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);
 .btn.rd2{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .btn.rd2:hover{filter:brightness(0.97)}
 .files .off{font-size:12px;color:var(--muted);padding:3px 0}
+.pltt{display:inline-block}.pltt[open]{flex-basis:100%}
+.pltt>summary{list-style:none;display:inline-block}.pltt>summary::-webkit-details-marker{display:none}
+.pl-list{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.pl-list .btn{text-align:left}
 .ask{color:var(--bad)}
 .upbox{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px;font-size:13px}
 .upbox[hidden]{display:none}
@@ -203,7 +207,7 @@ const SB_URL = "https://gvjhhvhderpszhgnreto.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2amhodmhkZXJwc3poZ25yZXRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDQxMjksImV4cCI6MjEwOTE4MDEyOX0.xG7iYyyY3wiuJjfvYiyQQca42obHqrpgSmYkPtamjgw";
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let DATA = {A:[], B:[]};
-const META = {updated:"20/11/2026", source:"Bang_thong_ke_hop_dong_A-B_va_B-B_cac_du_an_v15_261120"};
+const META = {updated:"27/11/2026", source:"Bang_thong_ke_hop_dong_A-B_va_B-B_cac_du_an_v18_261127"};
 const TABS = {ab:{sub:"Hợp đồng A-B (Stellar với chủ đầu tư), theo dự án", key:"A"}, bb:{sub:"Hợp đồng B-B' (thầu phụ, chuyên gia và các hợp đồng khác), theo dự án", key:"B"}};
 const STS = {ok:"đã có bản scan", tl:"đã thanh lý", mot:"chỉ có bản 1 dấu", chua:"chưa có bản scan", none:"chưa ký HĐ"};
 const ST = {ok:"Đã có bản scan", tl:"Đã thanh lý", mot:"Chỉ có bản 1 dấu", chua:"Chưa có bản scan", none:"Chưa ký HĐ"};
@@ -220,11 +224,12 @@ function cgList(){
   const m=new Map();
   for(const p of DATA.B) for(const h of p.hd){ if(!isCG(h)) continue;
     const id=h.so||(h.files[0]||h.key);
-    if(!m.has(id)) m.set(id,{...h,files:[...h.files],cu:[...(h.cu||[])],gt:null,da:[]});
+    if(!m.has(id)) m.set(id,{...h,files:[...h.files],cu:[...(h.cu||[])],pltt:[...(h.pltt||[])],gt:null,da:[]});
     const g=m.get(id);
     if(h.gt!=null) g.gt=(g.gt||0)+h.gt;
     if(!g.da.includes(p.ten)) g.da.push(p.ten);
     h.files.forEach(f=>{if(!g.files.includes(f))g.files.push(f)});
+    (h.pltt||[]).forEach(x=>{if(!g.pltt.some(y=>y.f===x.f&&y.p===x.p))g.pltt.push(x)});
     g.ask=g.ask||h.ask; }
   /* Mỗi chuyên gia một thẻ (tên lấy trước dấu " – " trong nội dung) */
   const g=new Map();
@@ -348,7 +353,14 @@ function filesHtml(h){
   if(!L.length) return "";
   return `<div class="files">${L.map(([n,l])=>state.files[stem(n)]
      ? `<button class="btn ${i0(n,h)?"rd":"rd2"}" data-open="${esc(stem(n))}" title="${esc(n)}">Đọc ${esc(l.toLowerCase())}</button>`
-     : `<span class="off" title="${esc(n)}">${esc(l)}: chưa tải lên web</span>`).join("")}</div>`;
+     : `<span class="off" title="${esc(n)}">${esc(l)}: chưa tải lên web</span>`).join("")}${plttHtml(h)}</div>`;
+}
+/* Nút "Đọc PL thanh toán": mở file HĐ/PLHĐ đúng trang phụ lục, điều khoản thanh toán */
+function plttHtml(h){
+  const L=h.pltt||[]; if(!L.length) return "";
+  return `<details class="pltt"><summary class="btn rd2">Đọc PL thanh toán${L.length>1?` (${L.length})`:""}</summary><div class="pl-list">${L.map(x=>state.files[stem(x.f)]
+     ? `<button class="btn rd2" data-open="${esc(stem(x.f))}" data-page="${x.p}" title="${esc(x.f)}">${esc(x.t)} · trang ${x.p}</button>`
+     : `<span class="off" title="${esc(x.f)}">${esc(x.t)}: chưa tải lên web</span>`).join("")}</div></details>`;
 }
 function hit(h,p){
   if(state.f!=="all"&&h.k!==state.f) return false;
@@ -444,12 +456,13 @@ $("logout").onclick=logout;
 $("chpw").onclick=async()=>{const {data:{session}}=await sb.auth.getSession();showChange(false,session)};
 $("all").onclick=()=>{const ps=visibleProjects();const a=ps.every(p=>state.open.has(p.ten));ps.forEach(p=>a?state.open.delete(p.ten):state.open.add(p.ten));render()};
 
-async function openFile(key){
+async function openFile(key,page){
   const f=state.files[key]; if(!f) return;
   const w=window.open("","_blank");
   const r=await sb.storage.from("hopdong").createSignedUrl(f.path,300);
   if(r.error||!r.data){ if(w) w.close(); $("msg").hidden=false; $("msg").textContent="Không mở được file hợp đồng. Phiên đăng nhập có thể đã hết hạn."; return; }
-  if(w){ w.opener=null; w.location=r.data.signedUrl; } else { location.href=r.data.signedUrl; }
+  const u=r.data.signedUrl+(page?`#page=${page}`:"");
+  if(w){ w.opener=null; w.location=u; } else { location.href=u; }
 }
 /* Tải hàng loạt: chọn các file PDF trong thư mục "HĐ scan 2 dấu", trang tự ghép theo tên file */
 function knownFiles(){ const s=new Set(); for(const t of ["A","B"]) for(const p of DATA[t]) for(const h of p.hd) for(const n of [...h.files,...(h.cu||[])]) s.add(n); return s; }
@@ -564,7 +577,7 @@ async function exportExcel(){
 }
 $("xls").onclick=exportExcel;
 $("out").addEventListener("click",e=>{
-  const o=e.target.closest("[data-open]"); if(o){openFile(o.dataset.open);return;}
+  const o=e.target.closest("[data-open]"); if(o){openFile(o.dataset.open,o.dataset.page);return;}
   if(e.target.closest(".list")) return;
   const c=e.target.closest(".card>button"); if(!c) return;
   const k=c.parentElement.dataset.p; state.open.has(k)?state.open.delete(k):state.open.add(k); render();
