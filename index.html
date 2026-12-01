@@ -157,6 +157,10 @@ select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);
 .pltt>summary{list-style:none;display:inline-block}.pltt>summary::-webkit-details-marker{display:none}
 .pl-list{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
 .pl-list .btn{text-align:left}
+.tdo{display:inline-block}.tdo[open]{flex-basis:100%}
+.tdo>summary{list-style:none;display:inline-block}.tdo>summary::-webkit-details-marker{display:none}
+.td-list{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-size:13px}
+.td-list .k{color:var(--muted)}.td-list .gd{grid-column:1/-1;border-top:1px solid var(--line);margin-top:2px;padding-top:4px;color:var(--muted)}
 .ask{color:var(--bad)}
 .upbox{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px;font-size:13px}
 .upbox[hidden]{display:none}
@@ -207,7 +211,7 @@ const SB_URL = "https://gvjhhvhderpszhgnreto.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2amhodmhkZXJwc3poZ25yZXRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDQxMjksImV4cCI6MjEwOTE4MDEyOX0.xG7iYyyY3wiuJjfvYiyQQca42obHqrpgSmYkPtamjgw";
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let DATA = {A:[], B:[]};
-const META = {updated:"27/11/2026", source:"Bang_thong_ke_hop_dong_A-B_va_B-B_cac_du_an_v18_261127"};
+const META = {updated:"01/12/2026", source:"Bang_thong_ke_hop_dong_A-B_va_B-B_cac_du_an_v18_261127"};
 const TABS = {ab:{sub:"Hợp đồng A-B (Stellar với chủ đầu tư), theo dự án", key:"A"}, bb:{sub:"Hợp đồng B-B' (thầu phụ, chuyên gia và các hợp đồng khác), theo dự án", key:"B"}};
 const STS = {ok:"đã có bản scan", tl:"đã thanh lý", mot:"chỉ có bản 1 dấu", chua:"chưa có bản scan", none:"chưa ký HĐ"};
 const ST = {ok:"Đã có bản scan", tl:"Đã thanh lý", mot:"Chỉ có bản 1 dấu", chua:"Chưa có bản scan", none:"Chưa ký HĐ"};
@@ -353,7 +357,40 @@ function filesHtml(h){
   if(!L.length) return "";
   return `<div class="files">${L.map(([n,l])=>state.files[stem(n)]
      ? `<button class="btn ${i0(n,h)?"rd":"rd2"}" data-open="${esc(stem(n))}" title="${esc(n)}">Đọc ${esc(l.toLowerCase())}</button>`
-     : `<span class="off" title="${esc(n)}">${esc(l)}: chưa tải lên web</span>`).join("")}${plttHtml(h)}</div>`;
+     : `<span class="off" title="${esc(n)}">${esc(l)}: chưa tải lên web</span>`).join("")}${plttHtml(h)}${tdHtml(h)}</div>`;
+}
+/* ---------- Tiến độ HĐ: ngày làm việc (bỏ thứ 7, CN, nghỉ lễ Tết khối doanh nghiệp; 2027 tạm tính) ---------- */
+const NGAY_NGHI = new Set(["01/01/2025", "27/01/2025", "28/01/2025", "29/01/2025", "30/01/2025", "31/01/2025", "07/04/2025", "30/04/2025", "01/05/2025", "01/09/2025", "02/09/2025", "01/01/2026", "16/02/2026", "17/02/2026", "18/02/2026", "19/02/2026", "20/02/2026", "27/04/2026", "30/04/2026", "01/05/2026", "01/09/2026", "02/09/2026", "24/11/2026", "01/01/2027", "04/02/2027", "05/02/2027", "08/02/2027", "09/02/2027", "10/02/2027", "16/04/2027", "30/04/2027", "03/05/2027", "02/09/2027", "03/09/2027", "24/11/2027"]);
+const fd = d => `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
+const pd = s => { const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s||"").trim()); return m?new Date(+m[3],+m[2]-1,+m[1]):null; };
+const isWD = d => d.getDay()%6!==0 && !NGAY_NGHI.has(fd(d));
+function addWD(d,n){ d=new Date(d); while(n>0){ d.setDate(d.getDate()+1); if(isWD(d)) n--; } return d; }
+function addCal(d,n){ d=new Date(d); d.setDate(d.getDate()+n); while(!isWD(d)) d.setDate(d.getDate()+1); return d; }
+function wdBetween(a,b){ let n=0; const d=new Date(a); while(d<b){ d.setDate(d.getDate()+1); if(isWD(d)) n++; } return n; }
+/* Ngày tạm ứng = ngày ký + 15 ngày làm việc (hoặc mốc bắt đầu ghi trong HĐ); các giai đoạn cộng nối tiếp; mốc kết thúc ghi trong HĐ thì lấy mốc đó */
+function tdCalc(h){
+  const t=h.td; if(!t) return null;
+  if(t.x) return {x:t.x, nd:t.nd};
+  const nk=pd(h.ngay), tu=t.bd?pd(t.bd):(nk?addWD(nk,15):null);
+  const gd=(t.gd||[]).map(g=>({t:g[0],n:g[1],lich:g[2]==="lich"}));
+  const nLV=gd.filter(g=>!g.lich).reduce((a,g)=>a+g.n,0), nL=gd.filter(g=>g.lich).reduce((a,g)=>a+g.n,0);
+  const txt=gd.length?[nLV?`${nLV} ngày làm việc`:"", nL?`${nL} ngày lịch`:""].filter(Boolean).join(" + "):"Mốc ghi trong HĐ";
+  let cur=tu; for(const g of gd){ if(cur){ cur=g.lich?addCal(cur,g.n):addWD(cur,g.n); g.kt=cur; } }
+  const kt=t.kt?pd(t.kt):(tu?cur:null);
+  const r={tu, tuBd:!!t.bd, kt, txt, nLV:gd.length&&!nL?nLV:null, gd, nd:t.nd};
+  if(kt){ const now=new Date(); now.setHours(0,0,0,0); r.con = kt>=now ? wdBetween(now,kt) : -wdBetween(kt,now); }
+  return r;
+}
+const conTxt = c => c==null?"":c<0?`Đã qua ${-c} ngày làm việc`:c===0?"Kết thúc hôm nay":`Còn ${c} ngày làm việc`;
+/* Thẻ "Tiến độ" cạnh nút "Đọc PL thanh toán": bấm xổ ngày tạm ứng, từng giai đoạn, ngày kết thúc */
+function tdHtml(h){
+  const r=tdCalc(h); if(!r) return "";
+  if(r.x) return `<details class="tdo"><summary class="btn rd2">Tiến độ: ${esc(r.x)}</summary><div class="td-list"><span class="k">Căn cứ</span><span>${esc(r.nd||"—")}</span></div></details>`;
+  const sum = r.kt ? `Tiến độ: kết thúc ${fd(r.kt)}` : `Tiến độ: <span class="ask">Chờ bổ sung ngày ký</span>`;
+  const rows=[["Ngày tạm ứng", r.tu?(r.tuBd?`Bắt đầu ${fd(r.tu)} (mốc trong HĐ)`:fd(r.tu)):`<span class="ask">Chờ bổ sung ngày ký</span>`],["Tiến độ HĐ",esc(r.txt)]];
+  const gd=r.gd.length>1?`<span class="gd">Giai đoạn</span>`+r.gd.map(g=>`<span class="k">${esc(g.t)}</span><span>${g.n} ${g.lich?"ngày lịch":"ngày"}${g.kt?` · đến ${fd(g.kt)}`:""}</span>`).join(""):"";
+  const tail=[["Ngày kết thúc", r.kt?fd(r.kt):"—"],["Còn lại", conTxt(r.con)||"—"],["Căn cứ", esc(r.nd||"—")]];
+  return `<details class="tdo"><summary class="btn rd2">${sum}</summary><div class="td-list">${rows.map(([k,v])=>`<span class="k">${k}</span><span>${v}</span>`).join("")}${gd}${tail.map(([k,v])=>`<span class="k">${k}</span><span>${v}</span>`).join("")}</div></details>`;
 }
 /* Nút "Đọc PL thanh toán": mở file HĐ/PLHĐ đúng trang phụ lục, điều khoản thanh toán */
 function plttHtml(h){
@@ -492,6 +529,13 @@ $("bulkin").addEventListener("change",e=>bulkUpload(e.target.files));
 function loadScript(src){ return new Promise((ok,ng)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>ng(new Error("Không tải được thư viện Excel")); document.head.appendChild(s); }); }
 function toDate(s){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s||"").trim()); return m ? new Date(Date.UTC(+m[3],+m[2]-1,+m[1])) : null; }
 function blTxt(b){ b=b&&{...b,so:b.so&&String(b.so).replace(/chờ anh bổ sung/gi,"Chờ bổ sung")}; if(!b) return ""; if(/^(Chờ|Không)/.test(b.so||"") && b.nh==null && b.gt==null && !b.hh) return ""; if(/^HĐ (có )?yêu cầu/.test(b.so||"")) return "HĐ có yêu cầu BL - chờ bổ sung"; return [b.so&&!/^(Chờ|HĐ yêu cầu|Không)/.test(b.so)?"Số "+b.so:(b.so||""), b.nh, b.gt!=null?Number(b.gt).toLocaleString("vi-VN"):"", b.hh&&"Hết hạn "+b.hh].filter(Boolean).join("; "); }
+/* 4 cột tiến độ khi xuất Excel: Ngày tạm ứng, Tiến độ HĐ, Ngày kết thúc, Còn lại (tính đến ngày xuất) */
+function tdCells(h){
+  const r=tdCalc(h); if(!r) return ["","","",""];
+  if(r.x) return ["",r.x,"",""];
+  const U=d=>d?new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())):"";
+  return [r.tu?U(r.tu):"Chờ bổ sung ngày ký", r.nLV!=null?`${r.nLV} ngày làm việc`:r.txt, U(r.kt), conTxt(r.con)];
+}
 function signedOnly(list){ return list.map(p=>({...p,hd:p.hd.filter(h=>h.k!=="none")})).filter(p=>p.hd.length); }
 const XGHI = {ok:"", tl:"Đã thanh lý, chờ ký lại"};
 /* Năm ký: ưu tiên h.nam (anh chỉ định, từ nam_ky_bo_sung.json), rồi năm của ngày ký, rồi năm trong số HĐ (/20xx) */
@@ -516,7 +560,8 @@ function addSheet(wb,sheetName,title,note,names,pm,keep){
   const F={name:"Times New Roman",size:12,color:{argb:"FF000000"}};
   const B={style:"thin",color:{argb:"FF000000"}}, BD={top:B,left:B,bottom:B,right:B};
   const cols=[["TT",6],["Loại HĐ",10],["Dự án",16],["Bên giao thầu",22],["Bên nhận thầu",22],["Phạm vi công việc",45],["Số hợp đồng",24],
-    ["Ngày ký",13],["Giá trị HĐ (đồng)",19],["Giá trị tạm ứng",18],["Ghi chú",22],["Bảo lãnh tạm ứng",18],["Bảo lãnh thực hiện HĐ",18]];
+    ["Ngày ký",13],["Giá trị HĐ (đồng)",19],["Giá trị tạm ứng",18],["Ghi chú",22],["Bảo lãnh tạm ứng",18],["Bảo lãnh thực hiện HĐ",18],
+    ["Ngày tạm ứng",13],["Tiến độ HĐ",18],["Ngày kết thúc",13],["Còn lại",18]];
   ws.columns=cols.map(([,w])=>({width:w}));
   const n=cols.length, cGT=9, cTU=10, cGC=11, L=c=>ws.getColumn(c).letter;
   const fmtRow=(row,bold)=>{ for(let i=1;i<=n;i++){ const c=row.getCell(i); c.font={...F,bold:!!bold}; c.border=BD; c.alignment={vertical:"top",wrapText:true}; } };
@@ -540,11 +585,13 @@ function addSheet(wb,sheetName,title,note,names,pm,keep){
       const pv = loai==="A-B" ? nd : (i>0 ? nd.slice(i+3).trim() : nd);
       [tt, loai, ten, giao, nhan, pv, h.so||(h.ask?"Chờ bổ sung":""), toDate(h.ngay)||h.ngay||"",
        h.gt==null?(h.ask?"Chờ bổ sung":null):h.gt, h.tu!=null?h.tu:(h.tu_txt||null), h.k in XGHI ? XGHI[h.k] : (ST[h.k]||""),
-       loai==="A-B"?"":blTxt(h.blt), loai==="A-B"?"":blTxt(h.blh)]
+       loai==="A-B"?"":blTxt(h.blt), loai==="A-B"?"":blTxt(h.blh), ...tdCells(h)]
         .forEach((val,j)=>x.getCell(j+1).value=typeof val==="string"?val.replace(/chờ anh bổ sung/gi,"Chờ bổ sung"):val);
       fmtRow(x);
       [1,2,8].forEach(c=>x.getCell(c).alignment={horizontal:"center",vertical:"top"});
       x.getCell(8).numFmt="dd/mm/yyyy";
+      [14,16].forEach(c=>{ x.getCell(c).numFmt="dd/mm/yyyy"; x.getCell(c).alignment={horizontal:"center",vertical:"top"}; });
+      if(x.getCell(14).value==="Chờ bổ sung ngày ký") x.getCell(14).font={...F,color:{argb:"FFFF0000"}};
       [cGT,cTU].forEach(c=>{ x.getCell(c).numFmt="#,##0"; x.getCell(c).alignment={horizontal:"right",vertical:"top"}; });
       if(h.ask) [7,cGT].forEach(c=>{ if(x.getCell(c).value==="Chờ bổ sung") x.getCell(c).font={...F,color:{argb:"FFFF0000"}}; });
       r++;
@@ -567,7 +614,7 @@ async function exportExcel(){
     if(!window.ExcelJS) await loadScript("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
     const d=new Date(), dd=n=>String(n).padStart(2,"0");
     const ngay=`${dd(d.getDate())}/${dd(d.getMonth()+1)}/${d.getFullYear()}`, ymd=`${String(d.getFullYear()).slice(2)}${dd(d.getMonth()+1)}${dd(d.getDate())}`;
-    const wb=buildWorkbook(window.ExcelJS, DATA.A, DATA.B, `Ngày xuất: ${ngay}. Danh mục cập nhật: ${META.updated}. Không gồm hợp đồng chưa ký. Đơn vị: đồng.`);
+    const wb=buildWorkbook(window.ExcelJS, DATA.A, DATA.B, `Ngày xuất: ${ngay}. Danh mục cập nhật: ${META.updated}. Không gồm hợp đồng chưa ký. Đơn vị: đồng. Tiến độ tính theo ngày làm việc, cột Còn lại tính đến ngày xuất.`);
     const buf=await wb.xlsx.writeBuffer();
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
     a.download=`TheoDoiHD_${ymd}.xlsx`; document.body.appendChild(a); a.click();
