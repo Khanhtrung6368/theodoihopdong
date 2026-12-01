@@ -385,11 +385,11 @@ const conTxt = c => c==null?"":c<0?`Đã qua ${-c} ngày làm việc`:c===0?"K�
 /* Thẻ "Tiến độ" cạnh nút "Đọc PL thanh toán": bấm xổ ngày tạm ứng, từng giai đoạn, ngày kết thúc */
 function tdHtml(h){
   const r=tdCalc(h); if(!r) return "";
-  if(r.x) return `<details class="tdo"><summary class="btn rd2">Tiến độ: ${esc(r.x)}</summary><div class="td-list"><span class="k">Căn cứ</span><span>${esc(r.nd||"—")}</span></div></details>`;
+  if(r.x) return `<span class="btn rd2" style="cursor:default">Tiến độ: ${esc(r.x)}</span>`;
   const sum = r.kt ? `Tiến độ: kết thúc ${fd(r.kt)}` : `Tiến độ: <span class="ask">Chờ bổ sung ngày ký</span>`;
-  const rows=[["Ngày tạm ứng", r.tu?(r.tuBd?`Bắt đầu ${fd(r.tu)} (mốc trong HĐ)`:fd(r.tu)):`<span class="ask">Chờ bổ sung ngày ký</span>`],["Tiến độ HĐ",esc(r.txt)]];
+  const rows=[["Ngày bắt đầu dự kiến", r.tu?(r.tuBd?`Bắt đầu ${fd(r.tu)} (mốc trong HĐ)`:fd(r.tu)):`<span class="ask">Chờ bổ sung ngày ký</span>`],["Tiến độ HĐ",esc(r.txt)]];
   const gd=r.gd.length>1?`<span class="gd">Giai đoạn</span>`+r.gd.map(g=>`<span class="k">${esc(g.t)}</span><span>${g.n} ${g.lich?"ngày lịch":"ngày"}${g.kt?` · đến ${fd(g.kt)}`:""}</span>`).join(""):"";
-  const tail=[["Ngày kết thúc", r.kt?fd(r.kt):"—"],["Còn lại", conTxt(r.con)||"—"],["Căn cứ", esc(r.nd||"—")]];
+  const tail=[["Ngày kết thúc", r.kt?fd(r.kt):"—"],["Hiện trạng", conTxt(r.con)||"—"]];
   return `<details class="tdo"><summary class="btn rd2">${sum}</summary><div class="td-list">${rows.map(([k,v])=>`<span class="k">${k}</span><span>${v}</span>`).join("")}${gd}${tail.map(([k,v])=>`<span class="k">${k}</span><span>${v}</span>`).join("")}</div></details>`;
 }
 /* Nút "Đọc PL thanh toán": mở file HĐ/PLHĐ đúng trang phụ lục, điều khoản thanh toán */
@@ -529,7 +529,7 @@ $("bulkin").addEventListener("change",e=>bulkUpload(e.target.files));
 function loadScript(src){ return new Promise((ok,ng)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>ng(new Error("Không tải được thư viện Excel")); document.head.appendChild(s); }); }
 function toDate(s){ const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s||"").trim()); return m ? new Date(Date.UTC(+m[3],+m[2]-1,+m[1])) : null; }
 function blTxt(b){ b=b&&{...b,so:b.so&&String(b.so).replace(/chờ anh bổ sung/gi,"Chờ bổ sung")}; if(!b) return ""; if(/^(Chờ|Không)/.test(b.so||"") && b.nh==null && b.gt==null && !b.hh) return ""; if(/^HĐ (có )?yêu cầu/.test(b.so||"")) return "HĐ có yêu cầu BL - chờ bổ sung"; return [b.so&&!/^(Chờ|HĐ yêu cầu|Không)/.test(b.so)?"Số "+b.so:(b.so||""), b.nh, b.gt!=null?Number(b.gt).toLocaleString("vi-VN"):"", b.hh&&"Hết hạn "+b.hh].filter(Boolean).join("; "); }
-/* 4 cột tiến độ khi xuất Excel: Ngày tạm ứng, Tiến độ HĐ, Ngày kết thúc, Còn lại (tính đến ngày xuất) */
+/* 4 cột tiến độ khi xuất Excel: Ngày bắt đầu dự kiến, Tiến độ HĐ, Ngày kết thúc, Hiện trạng (tính đến ngày xuất) */
 function tdCells(h){
   const r=tdCalc(h); if(!r) return ["","","",""];
   if(r.x) return ["",r.x,"",""];
@@ -561,7 +561,7 @@ function addSheet(wb,sheetName,title,note,names,pm,keep){
   const B={style:"thin",color:{argb:"FF000000"}}, BD={top:B,left:B,bottom:B,right:B};
   const cols=[["TT",6],["Loại HĐ",10],["Dự án",16],["Bên giao thầu",22],["Bên nhận thầu",22],["Phạm vi công việc",45],["Số hợp đồng",24],
     ["Ngày ký",13],["Giá trị HĐ (đồng)",19],["Giá trị tạm ứng",18],["Ghi chú",22],["Bảo lãnh tạm ứng",18],["Bảo lãnh thực hiện HĐ",18],
-    ["Ngày tạm ứng",13],["Tiến độ HĐ",18],["Ngày kết thúc",13],["Còn lại",18]];
+    ["Ngày bắt đầu dự kiến",14],["Tiến độ HĐ",18],["Ngày kết thúc",13],["Hiện trạng",18]];
   ws.columns=cols.map(([,w])=>({width:w}));
   const n=cols.length, cGT=9, cTU=10, cGC=11, L=c=>ws.getColumn(c).letter;
   const fmtRow=(row,bold)=>{ for(let i=1;i<=n;i++){ const c=row.getCell(i); c.font={...F,bold:!!bold}; c.border=BD; c.alignment={vertical:"top",wrapText:true}; } };
@@ -614,7 +614,7 @@ async function exportExcel(){
     if(!window.ExcelJS) await loadScript("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
     const d=new Date(), dd=n=>String(n).padStart(2,"0");
     const ngay=`${dd(d.getDate())}/${dd(d.getMonth()+1)}/${d.getFullYear()}`, ymd=`${String(d.getFullYear()).slice(2)}${dd(d.getMonth()+1)}${dd(d.getDate())}`;
-    const wb=buildWorkbook(window.ExcelJS, DATA.A, DATA.B, `Ngày xuất: ${ngay}. Danh mục cập nhật: ${META.updated}. Không gồm hợp đồng chưa ký. Đơn vị: đồng. Tiến độ tính theo ngày làm việc, cột Còn lại tính đến ngày xuất.`);
+    const wb=buildWorkbook(window.ExcelJS, DATA.A, DATA.B, `Ngày xuất: ${ngay}. Danh mục cập nhật: ${META.updated}. Không gồm hợp đồng chưa ký. Đơn vị: đồng. Tiến độ tính theo ngày làm việc, cột Hiện trạng tính đến ngày xuất.`);
     const buf=await wb.xlsx.writeBuffer();
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
     a.download=`TheoDoiHD_${ymd}.xlsx`; document.body.appendChild(a); a.click();
