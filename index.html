@@ -211,7 +211,7 @@ const SB_URL = "https://gvjhhvhderpszhgnreto.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2amhodmhkZXJwc3poZ25yZXRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDQxMjksImV4cCI6MjEwOTE4MDEyOX0.xG7iYyyY3wiuJjfvYiyQQca42obHqrpgSmYkPtamjgw";
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let DATA = {A:[], B:[]};
-const META = {updated:"01/12/2026", source:"Bang_thong_ke_hop_dong_A-B_va_B-B_cac_du_an_v18_261127"};
+const META = {updated:"04/12/2026", source:"Bang_thong_ke_hop_dong_A-B_va_B-B_cac_du_an_v26_261204"};
 const TABS = {ab:{sub:"Hợp đồng A-B (Stellar với chủ đầu tư), theo dự án", key:"A"}, bb:{sub:"Hợp đồng B-B' (thầu phụ, chuyên gia và các hợp đồng khác), theo dự án", key:"B"}};
 const STS = {ok:"đã có bản scan", tl:"đã thanh lý", mot:"chỉ có bản 1 dấu", chua:"chưa có bản scan", none:"chưa ký HĐ"};
 const ST = {ok:"Đã có bản scan", tl:"Đã thanh lý", mot:"Chỉ có bản 1 dấu", chua:"Chưa có bản scan", none:"Chưa ký HĐ"};
@@ -522,7 +522,7 @@ async function bulkUpload(list){
 }
 $("bulkin").addEventListener("change",e=>bulkUpload(e.target.files));
 
-/* ---------- Xuất Excel: sheet "Theo dõi HĐ" gộp HĐ A-B và B-B' (toàn bộ, bỏ HĐ chưa ký) + sheet theo năm ký (2024, 2025, 2026...) ----------
+/* ---------- Xuất Excel: sheet "Tổng hợp" gộp HĐ A-B và B-B' (toàn bộ, bỏ HĐ chưa ký) + sheet theo năm ký (2024, 2025, 2026...) ----------
    Định dạng: Times New Roman 12, chữ đen nền trắng, viền mảnh, lề trái 3 cm, phải/trên/dưới 2 cm, A4 ngang.
    Gộp HĐ A-B và B-B' theo từng dự án; cuối bảng có hàng tổng A-B, B-B' và đã thanh lý (SUMIFS).
    Bên giao/nhận thầu, tạm ứng, bảo lãnh lấy từ dữ liệu bảng thống kê (cột Q trở đi). */
@@ -548,7 +548,7 @@ function buildWorkbook(ExcelJS, A, Bb, note){
   for(const [loai,list] of [["A-B",A],["B-B'",Bb]]) for(const p of signedOnly(list)){
     if(!pm.has(p.ten)) pm.set(p.ten,[]); for(const h of p.hd) pm.get(p.ten).push([loai,h]); }
   const names=[...pm.keys()].sort((x,y)=>(x==="Các Hợp đồng khác")-(y==="Các Hợp đồng khác"));
-  addSheet(wb,"Theo dõi HĐ","BẢNG THEO DÕI HỢP ĐỒNG",note,names,pm,()=>true);
+  addSheet(wb,"Tổng hợp","BẢNG THEO DÕI HỢP ĐỒNG",note,names,pm,()=>true);
   /* Sheet theo năm ký (2024, 2025, 2026...): chỉ các năm có HĐ; HĐ chưa xác định được năm không vào sheet năm nào */
   const years=[...new Set([...pm.values()].flat().map(([,h])=>namKy(h)).filter(Boolean))].sort();
   for(const y of years) addSheet(wb,y,`BẢNG THEO DÕI HỢP ĐỒNG KÝ NĂM ${y}`,note,names,pm,h=>namKy(h)===y);
